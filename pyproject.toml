@@ -1,0 +1,23 @@
+[project]
+name = "contract-test"
+version = "0.1.0"
+description = "UV pip library requirements"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "numpy<2",  # torch 2.2.2 requires numpy 1.x
+    "pdfplumber",
+    "ollama",
+    "python-docx",
+    "sentence-transformers",
+    "torch<2.3",  # Constrain torch for Intel Mac
+    "transformers<4.47",  # Newer versions require torch >= 2.6
+    "jupyter",
+    "ipykernel",
+]
+
+[tool.uv]
+environments = [
+    "sys_platform == 'darwin' and platform_machine == 'x86_64'",
+    "sys_platform == 'win32'",
+]

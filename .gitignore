@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Generated outputs
+hybrid_comparison_results.json
+side_by_side_comparison.txt
+*_comparison_results.json
+*_comparison.txt
+
+# OS
+.DS_Store
+*.swp
+*.swo
+
+# Optional: Uncomment if you don't want to commit contract files
+*.pdf
+*.docx
