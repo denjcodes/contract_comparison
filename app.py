@@ -43,9 +43,9 @@ def parse_document(file_path: str) -> list[str]:
 def compare_contracts(
     original_file,
     revised_file,
-    max_explanations: int = 10,
+    max_explanations: int = 3,
     explain_threshold: float = 0.90,
-    max_recommendations: int = 5
+    max_recommendations: int = 2
 ):
     """
     Compare two contract documents and return results.
@@ -212,7 +212,7 @@ with gr.Blocks(title="Contract Comparison") as demo:
         max_explanations = gr.Slider(
             minimum=0,
             maximum=20,
-            value=10,
+            value=3,
             step=1,
             label="Max LLM Explanations (0 = no limit)"
         )
@@ -226,7 +226,7 @@ with gr.Blocks(title="Contract Comparison") as demo:
         max_recommendations = gr.Slider(
             minimum=0,
             maximum=10,
-            value=5,
+            value=2,
             step=1,
             label="Max Recommendations (0 = none)"
         )
@@ -237,7 +237,7 @@ with gr.Blocks(title="Contract Comparison") as demo:
         label="Comparison Results",
         lines=30,
         max_lines=50,
-        show_copy_button=True
+        buttons=["copy"]
     )
 
     compare_btn.click(

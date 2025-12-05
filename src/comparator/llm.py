@@ -322,7 +322,7 @@ def recommend_clauses_batch(
     changes: List[Dict],
     llm_model: str = "llama3.1:8b",
     cache: Optional[LLMExplanationCache] = None,
-    max_recommendations: int = 10
+    max_recommendations: int = 2
 ) -> List[Dict]:
     """
     Generate LLM recommendations for multiple changes.

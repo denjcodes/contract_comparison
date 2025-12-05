@@ -364,8 +364,8 @@ class ContractComparator:
         clauses_a: List[str],
         clauses_b: List[str],
         explain_threshold: float = 0.90,
-        max_explanations: int = 10,
-        max_recommendations: int = 5
+        max_explanations: int = 3,
+        max_recommendations: int = 2
     ) -> Dict:
         """
         Compare two lists of clauses directly.

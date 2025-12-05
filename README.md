@@ -1,3 +1,14 @@
+---
+title: Contract Comparison Tool
+colorFrom: blue
+colorTo: purple
+sdk: gradio
+sdk_version: 6.0.2
+app_file: app.py
+pinned: false
+license: mit
+---
+
 # Contract Comparison Tool
 https://github.com/denjcodes/contract_comparison.git
 
@@ -19,8 +30,8 @@ ollama pull llama3.1:8b
 # Run notebook
 uv run jupyter notebook comparison.ipynb
 
-# Test the application
-uv run python app.py
+# Run the application
+uv run python app.py # (Kill with Ctrl+C to shutdown gracefully)
 ```
 
 ## Usage
