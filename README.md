@@ -1,3 +1,14 @@
+---
+title: Contract Comparison Tool
+colorFrom: blue
+colorTo: purple
+sdk: gradio
+sdk_version: 6.0.2
+app_file: app.py
+pinned: false
+license: mit
+---
+
 # Contract Comparison Tool
 https://github.com/denjcodes/contract_comparison.git
 
@@ -18,6 +29,9 @@ ollama pull llama3.1:8b
 
 # Run notebook
 uv run jupyter notebook comparison.ipynb
+
+# Run the application
+uv run python app.py # (Kill with Ctrl+C to shutdown gracefully)
 ```
 
 ## Usage
@@ -26,6 +40,7 @@ uv run jupyter notebook comparison.ipynb
 2. Update file paths in the notebook's second cell
 3. Run all cells
 4. View results in generated JSON and TXT files
+5. The app should start on http://localhost:7860
 
 ## Requirements
 

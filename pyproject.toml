@@ -1,7 +1,7 @@
 [project]
-name = "contract-test"
+name = "contract-comparison"
 version = "0.1.0"
-description = "UV pip library requirements"
+description = "Contract comparison tool using LegalBERT and Gradio"
 readme = "README.md"
 requires-python = ">=3.11,<3.13"
 dependencies = [
@@ -14,6 +14,9 @@ dependencies = [
     "transformers<4.47",  # Newer versions require torch >= 2.6
     "jupyter",
     "ipykernel",
+    "gradio>=4.0", 
+    "scipy>=1.11",
+    "scikit-learn>=1.3",
 ]
 
 [tool.uv]
