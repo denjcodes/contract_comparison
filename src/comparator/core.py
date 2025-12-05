@@ -2,7 +2,6 @@
 Core contract comparison logic
 
 Uses LegalBERT embeddings and semantic similarity for contract change detection.
-Pure semantic matching approach using optimal assignment matching for clause pairing.
 """
 import os
 import re
