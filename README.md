@@ -18,6 +18,9 @@ ollama pull llama3.1:8b
 
 # Run notebook
 uv run jupyter notebook comparison.ipynb
+
+# Test the application
+uv run python app.py
 ```
 
 ## Usage
@@ -26,6 +29,7 @@ uv run jupyter notebook comparison.ipynb
 2. Update file paths in the notebook's second cell
 3. Run all cells
 4. View results in generated JSON and TXT files
+5. The app should start on http://localhost:7860
 
 ## Requirements
 

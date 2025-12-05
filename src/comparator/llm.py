@@ -16,6 +16,9 @@ except ImportError:
 SYSTEM_PROMPT = """Legal contract analyst. Explain changes in 2-3 sentences focusing on legal/business implications.
 Highlight shifts in liability, obligations, or rights."""
 
+RECOMMENDATION_PROMPT = """You are a contract-drafting assistant. Propose a recommended clause that harmonizes or improves the difference.
+Maintain legal clarity and keep it concise."""
+
 # Keep model loaded for 10 minutes to avoid reload overhead between calls
 OLLAMA_KEEP_ALIVE = "10m"
 
@@ -248,3 +251,120 @@ def _parse_batch_response(response: str, expected_count: int) -> List[str]:
         explanations.append("Change detected - review recommended.")
 
     return explanations[:expected_count]
+
+
+def recommend_clause(
+    clause_a: str,
+    clause_b: str,
+    change_type: str,
+    llm_model: str = "llama3.1:8b",
+    cache: Optional[LLMExplanationCache] = None
+) -> str:
+    """
+    Generate a recommended clause that harmonizes between original and revised versions.
+
+    Args:
+        clause_a: Original clause text
+        clause_b: Revised clause text
+        change_type: Type of change (modified, added, deleted)
+        llm_model: Ollama model to use
+        cache: Optional LLM explanation cache
+
+    Returns:
+        Recommended clause text
+    """
+    # For recommendations, use a different cache key pattern
+    cache_key_a = f"RECOMMEND:{clause_a}"
+    cache_key_b = f"RECOMMEND:{clause_b}"
+
+    if cache is not None:
+        cached = cache.get(cache_key_a, cache_key_b, llm_model)
+        if cached is not None:
+            return cached
+
+    try:
+        prompt = f"""Change type: {change_type}
+
+Clause A (original):
+{clause_a[:500]}
+
+Clause B (revised):
+{clause_b[:500]}
+
+Write one recommended clause that harmonizes or reasonably chooses between them."""
+
+        if OLLAMA_AVAILABLE:
+            recommendation = ollama.generate(
+                model=llm_model,
+                system=RECOMMENDATION_PROMPT,
+                prompt=prompt,
+                keep_alive=OLLAMA_KEEP_ALIVE
+            ).get("response", "").strip()
+        else:
+            raise Exception("Ollama not available")
+
+        # Cache the result
+        if cache is not None:
+            cache.set(cache_key_a, cache_key_b, llm_model, recommendation)
+
+        return recommendation
+    except Exception as e:
+        # Fallback recommendations
+        if change_type == "added":
+            return f"Review and approve the new clause: {clause_b[:200]}..."
+        elif change_type == "deleted":
+            return "Consider if this clause should be restored or remains unnecessary."
+        else:
+            return "Review both versions and select the most appropriate wording for your agreement."
+
+
+def recommend_clauses_batch(
+    changes: List[Dict],
+    llm_model: str = "llama3.1:8b",
+    cache: Optional[LLMExplanationCache] = None,
+    max_recommendations: int = 10
+) -> List[Dict]:
+    """
+    Generate LLM recommendations for multiple changes.
+
+    Args:
+        changes: List of change dicts with 'clause_a', 'clause_b', and 'type' keys
+        llm_model: Ollama model to use
+        cache: Optional LLM explanation cache
+        max_recommendations: Maximum number of recommendations to generate (0 = no limit)
+
+    Returns:
+        List of recommendation dicts with change info and recommended clause
+    """
+    if not changes:
+        return []
+
+    # Limit recommendations if requested
+    changes_to_process = changes
+    if max_recommendations > 0 and len(changes) > max_recommendations:
+        # Sort by similarity (lowest first = most changed)
+        changes_sorted = sorted(changes, key=lambda x: x.get("similarity", 1.0))
+        changes_to_process = changes_sorted[:max_recommendations]
+
+    recommendations = []
+    print(f"Generating {len(changes_to_process)} recommendations...")
+
+    for i, change in enumerate(changes_to_process):
+        clause_a = change.get("clause_a", "[new clause]")
+        clause_b = change.get("clause_b", "[deleted]")
+        change_type = change.get("type", "modified")
+
+        recommended = recommend_clause(clause_a, clause_b, change_type, llm_model, cache)
+
+        recommendations.append({
+            "change_type": change_type,
+            "clause_num_a": change.get("clause_num_a"),
+            "clause_num_b": change.get("clause_num_b"),
+            "clause_a": clause_a,
+            "clause_b": clause_b,
+            "recommended": recommended,
+            "similarity": change.get("similarity", 0.0),
+            "user_choice": None  # User can fill with "A", "B", or "R"
+        })
+
+    return recommendations

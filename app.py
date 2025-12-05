@@ -44,7 +44,8 @@ def compare_contracts(
     original_file,
     revised_file,
     max_explanations: int = 10,
-    explain_threshold: float = 0.90
+    explain_threshold: float = 0.90,
+    max_recommendations: int = 5
 ):
     """
     Compare two contract documents and return results.
@@ -54,6 +55,7 @@ def compare_contracts(
         revised_file: Revised contract file (PDF or DOCX)
         max_explanations: Maximum number of LLM explanations to generate
         explain_threshold: Similarity threshold for generating explanations
+        max_recommendations: Maximum number of LLM recommendations to generate
 
     Returns:
         Formatted results string
@@ -76,7 +78,8 @@ def compare_contracts(
             original_clauses,
             revised_clauses,
             explain_threshold=explain_threshold,
-            max_explanations=max_explanations
+            max_explanations=max_explanations,
+            max_recommendations=max_recommendations
         )
 
         # Format output
@@ -154,6 +157,32 @@ def compare_contracts(
                 output.append("-" * 40)
                 output.append("")
 
+        # Recommendations
+        if results.get("recommendations"):
+            output.append("")
+            output.append("RECOMMENDED CLAUSES")
+            output.append("-" * 80)
+            output.append("")
+
+            for i, rec in enumerate(results["recommendations"], 1):
+                output.append(f"Recommendation #{i} ({rec['change_type'].upper()})")
+                output.append(f"Clause: Original #{rec.get('clause_num_a', '-')} → Revised #{rec.get('clause_num_b', '-')}")
+                output.append(f"Similarity: {rec.get('similarity', 0.0):.2%}")
+                output.append("")
+
+                # Show original and revised (truncated)
+                if rec['change_type'] != "added":
+                    output.append(f"Original: {rec['clause_a'][:150]}...")
+                if rec['change_type'] != "deleted":
+                    output.append(f"Revised: {rec['clause_b'][:150]}...")
+
+                output.append("")
+                output.append("Recommended:")
+                output.append(rec["recommended"])
+                output.append("")
+                output.append("-" * 40)
+                output.append("")
+
         return "\n".join(output)
 
     except Exception as e:
@@ -194,6 +223,13 @@ with gr.Blocks(title="Contract Comparison") as demo:
             step=0.05,
             label="Explanation Threshold"
         )
+        max_recommendations = gr.Slider(
+            minimum=0,
+            maximum=10,
+            value=5,
+            step=1,
+            label="Max Recommendations (0 = none)"
+        )
 
     compare_btn = gr.Button("Compare Contracts", variant="primary")
 
@@ -206,7 +242,7 @@ with gr.Blocks(title="Contract Comparison") as demo:
 
     compare_btn.click(
         fn=compare_contracts,
-        inputs=[original_file, revised_file, max_explanations, explain_threshold],
+        inputs=[original_file, revised_file, max_explanations, explain_threshold, max_recommendations],
         outputs=output
     )
 
@@ -233,4 +269,10 @@ with gr.Blocks(title="Contract Comparison") as demo:
 
 
 if __name__ == "__main__":
-    demo.launch(server_name="0.0.0.0", server_port=7860)
+    try:
+        demo.launch(server_name="0.0.0.0", server_port=7860)
+    except KeyboardInterrupt:
+        print("\nShutting down gracefully...")
+    except Exception as e:
+        print(f"\nError: {e}")
+        raise

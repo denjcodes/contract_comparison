@@ -8,15 +8,33 @@ import re
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
+import torch
 from scipy.optimize import linear_sum_assignment
 from sklearn.metrics.pairwise import cosine_similarity as sklearn_cosine_similarity
 from sentence_transformers import SentenceTransformer
 
 from .embeddings import EmbeddingCache, cosine_similarity
-from .llm import explain_changes_batch, LLMExplanationCache
+from .llm import explain_changes_batch, recommend_clauses_batch, LLMExplanationCache
 
 # Suppress tokenizers parallelism warning
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
+
+
+def _get_device() -> str:
+    """
+    Detect best available device for model inference.
+
+    Returns:
+        Device string: "cuda" if GPU available, otherwise "cpu"
+    """
+    if torch.cuda.is_available():
+        device = "cuda"
+        gpu_name = torch.cuda.get_device_name(0)
+        print(f"GPU detected: {gpu_name}")
+        return device
+    else:
+        print("No GPU detected, using CPU")
+        return "cpu"
 
 
 class ContractComparator:
@@ -43,10 +61,13 @@ class ContractComparator:
         # Set environment variable to suppress tokenizers warnings
         os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
-        # Use HuggingFace LegalBERT model directly
-        self.bert = SentenceTransformer("nlpaueb/legal-bert-base-uncased", device="cpu")
+        # Detect best available device (GPU if available, otherwise CPU)
+        device = _get_device()
 
-        print(f"LegalBERT loaded - Max sequence length: {self.bert.max_seq_length}")
+        # Use HuggingFace LegalBERT model directly
+        self.bert = SentenceTransformer("nlpaueb/legal-bert-base-uncased", device=device)
+
+        print(f"LegalBERT loaded on {device.upper()} - Max sequence length: {self.bert.max_seq_length}")
         print(f"Embedding dimension: {self.bert.get_sentence_embedding_dimension()}")
 
         self.llm_model = llm_model
@@ -343,7 +364,8 @@ class ContractComparator:
         clauses_a: List[str],
         clauses_b: List[str],
         explain_threshold: float = 0.90,
-        max_explanations: int = 10
+        max_explanations: int = 10,
+        max_recommendations: int = 5
     ) -> Dict:
         """
         Compare two lists of clauses directly.
@@ -353,9 +375,10 @@ class ContractComparator:
             clauses_b: List of clauses from modified contract
             explain_threshold: Similarity threshold for generating explanations
             max_explanations: Maximum number of explanations to generate (0 = no limit)
+            max_recommendations: Maximum number of recommendations to generate (0 = no limit)
 
         Returns:
-            Dictionary containing summary, changes, and explanations
+            Dictionary containing summary, changes, explanations, and recommendations
         """
         print(f"\nComparing {len(clauses_a)} vs {len(clauses_b)} clauses...")
 
@@ -398,8 +421,19 @@ class ContractComparator:
                     "explanation": batch_explanations[i] if i < len(batch_explanations) else "Change detected."
                 })
 
+        # Generate recommendations for significant changes
+        recommendations = []
+        if changes and max_recommendations != 0:
+            recommendations = recommend_clauses_batch(
+                changes,
+                self.llm_model,
+                self._llm_cache,
+                max_recommendations
+            )
+
         return {
             "summary": summary,
             "changes": changes,
-            "explanations": explanations
+            "explanations": explanations,
+            "recommendations": recommendations
         }
